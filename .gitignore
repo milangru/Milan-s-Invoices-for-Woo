@@ -7,6 +7,9 @@ Thumbs.db
 .vscode/
 .idea/
 
+# Zabranjene skripte za WP.org
+*.sh
+
 # Zip arhive i logovi
 *.zip
 *.log
