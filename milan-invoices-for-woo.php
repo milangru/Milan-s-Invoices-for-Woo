@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name:       Milan's Invoices for Woo
- * Plugin URI:        https://milangru.github.io/
+ * Plugin URI:        https://github.com/milangru/Milan-s-Invoices-for-Woo/
  * Donate link:       https://paypal.me/milangru79
  * Description:       Automatically generates, attaches, and manages branded PDF invoices for WooCommerce orders.
  * Version:           1.0.0
