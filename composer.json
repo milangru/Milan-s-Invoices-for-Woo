@@ -1,0 +1,24 @@
+{
+    "name": "milangru/milan-invoices-for-woo",
+    "description": "PDF invoice generation add-on for WooCommerce.",
+    "type": "wordpress-plugin",
+    "license": "GPL-2.0-or-later",
+    "authors": [
+        {
+            "name": "Milan",
+            "homepage": "https://milangru.github.io/"
+        }
+    ],
+    "require": {
+        "php": ">=7.4",
+        "dompdf/dompdf": "^2.0"
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "sort-packages": true,
+        "platform": {
+            "php": "7.4"
+        }
+    },
+    "minimum-stability": "stable"
+}

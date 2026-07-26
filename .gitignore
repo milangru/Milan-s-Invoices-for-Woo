@@ -1,0 +1,14 @@
+# Vendor folder (zavisnosti)
+/vendor/
+
+# OS / Editor generisani fajlovi
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Zip arhive i logovi
+*.zip
+*.log
+
+# Composer lock (opciono: ako želiš da zaključaš verzije biblioteka ostavi composer.lock, ali za plugin paket je čest slučaj da se ignoriše)
