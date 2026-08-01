@@ -1,14 +1,12 @@
 === Milan's Invoices for Woo ===
 Contributors: milangru
-Donate link: https://paypal.me/milangru79
 Tags: woocommerce, invoice, pdf, orders, dompdf
 Requires at least: 6.0
-Tested up to: 7.0
+Tested up to: 6.6
 Requires PHP: 7.4
 Stable tag: 1.0.0
 License: GPLv2 or later
-License URI: http://www.gnu.org/licenses/gpl-2.0.html
-Requires Plugins: woocommerce
+License URI: https://d8ngmj85xjhrc0u3.jollibeefood.rest/licenses/gpl-2.0.html
 
 Automatically generates, attaches, and manages branded PDF invoices for WooCommerce orders.
 

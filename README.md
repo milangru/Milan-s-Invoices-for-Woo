@@ -6,25 +6,28 @@ Automatically generates, attaches, and manages branded PDF invoices for WooComme
 
 1. Copy this folder into `wp-content/plugins/milans-invoices-for-woo/`.
 2. Install the Dompdf dependency (required — the plugin will show an admin error if missing):
-    ```bash
-    cd wp-content/plugins/milans-invoices-for-woo
-    composer install --no-dev --optimize-autoloader
-    ```
-3. **One-time build step — see "Build notes" below before skipping this.** After `composer install`,
-   run:
-    ```bash
-    echo "2.0.8" > vendor/dompdf/dompdf/VERSION
-    ```
-    This only needs to be done once per `vendor/` build (i.e. once per release you package), on your own
-    machine — never at runtime, and never as code shipped inside the plugin. See "Build notes" for why.
+   ```bash
+   cd wp-content/plugins/milans-invoices-for-woo
+   composer install --no-dev --optimize-autoloader
+   ```
+3. **Check the "Build notes" section below before skipping this.** Dompdf 3.x may or may not ship its own
+   `VERSION` file (earlier 2.x releases didn't, which caused a real bug — see "Build notes"). Don't create
+   one blindly. Only if you hit `Uncaught ValueError: Path cannot be empty` when generating a PDF, run:
+   ```bash
+   composer show dompdf/dompdf   # confirm the exact installed version first
+   echo "<version from above>" > vendor/dompdf/dompdf/VERSION
+   ```
+   using whatever version `composer show` actually reports — never hardcode a version string here, since
+   it'll silently go stale (and get flagged as an "out of date library" by WordPress.org's Plugin Check,
+   which reads this exact file) the next time you upgrade dompdf.
 4. Activate the plugin in **Plugins > Installed Plugins**. Activation automatically creates
    `wp-content/uploads/milan-invoices/` with a hardening `.htaccess` (`Deny from all` / `Options -Indexes`)
    and an empty `index.php`, so files in that folder can never be listed or accessed directly by URL —
    all downloads go through the nonce- and capability-protected `admin-post.php` handler.
 5. Go to **WooCommerce > Milan's Invoices** and fill in:
-    - Company Name, Company Address, Tax/VAT ID, Bank Account details.
-    - Invoice Header / Footer (WYSIWYG). Supported placeholders:
-      `{order_number}`, `{order_date}`, `{customer_name}`, `{total_amount}`.
+   - Company Name, Company Address, Tax/VAT ID, Bank Account details.
+   - Invoice Header / Footer (WYSIWYG). Supported placeholders:
+     `{order_number}`, `{order_date}`, `{customer_name}`, `{total_amount}`.
 
 ## How it works
 
@@ -65,12 +68,10 @@ languages/milans-invoices-for-woo.pot         Translation template (text domain:
 
 **Why the manual `VERSION` file step exists.** `Dompdf\Options::__construct()` unconditionally reads a
 `VERSION` file at its own package root with no existence check:
-
 ```php
 $versionFile = realpath(__DIR__ . '/../VERSION');
 if (($version = file_get_contents($versionFile)) !== false) { ... }
 ```
-
 but the Composer/Packagist distribution of `dompdf/dompdf` doesn't actually ship that file. `realpath()` on
 the missing path returns `false`, which casts to an empty string, and PHP 8.1+ throws `Uncaught ValueError:
 Path cannot be empty` out of `file_get_contents('')` — inside Dompdf's own constructor, before this plugin
@@ -105,6 +106,28 @@ a version mismatch with another actively-bundling plugin.
 If/when this plugin is submitted to the WordPress.org repository, commit `vendor/` into the SVN `trunk/`
 (after running `composer install --no-dev --optimize-autoloader`) rather than relying on Composer running at
 install time — WP.org doesn't run build steps.
+
+**Rebuild `vendor/` from scratch before every submission.** If your `vendor/` folder was ever built while
+`composer.json` still required `brianhenryie/strauss` (an earlier, abandoned approach — see "Build notes"
+above), a plain `composer install` at that time would have pulled in that whole dev toolchain (Strauss
+itself, `composer/composer`, `symfony/console`, `seld/jsonlint`, `justinrainbow/json-schema`,
+`nikic/php-parser`, PHPUnit test folders inside other packages, etc.) — none of which belongs in a
+WordPress.org submission, and Plugin Check will flag every one of them ("Not permitted files" /
+"Included Unneeded Folders"). The current `composer.json` has no `require-dev` entries at all, so the fix
+is simply:
+```bash
+rm -rf vendor composer.lock
+composer install --no-dev --optimize-autoloader
+```
+A `.distignore` file is included as a second line of defense for `wp dist-archive`, but doesn't help if
+you're zipping the folder manually or committing directly to SVN — always rebuild `vendor/` fresh rather
+than reusing an old one.
+
+**Plugin header requirements.** `Author URI` must resolve (200, not 404) — point it at somewhere that
+actually exists, e.g. a GitHub profile, not an unpublished GitHub Pages site. Since this plugin's slug
+matches a WooCommerce-adjacent naming pattern, WP.org's automated check also expects a
+`Requires Plugins: woocommerce` header (in addition to the existing informal `WC requires at least`
+header, which isn't the same thing and doesn't replace it).
 
 ## Regenerating the .pot file
 

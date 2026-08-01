@@ -18,25 +18,54 @@ class Milan_Invoices_Settings {
 	const PREVIEW_ACTION = 'milan_inv_preview';
 
 	/**
+	 * The admin page hook suffix returned by add_submenu_page(), used to only
+	 * enqueue our JS on this specific settings screen.
+	 *
+	 * @var string
+	 */
+	private $page_hook_suffix = '';
+
+	/**
 	 * Constructor - wire up hooks.
 	 */
 	public function __construct() {
 		add_action( 'admin_menu', array( $this, 'register_menu' ) );
 		add_action( 'admin_init', array( $this, 'maybe_save_settings' ) );
 		add_action( 'admin_post_' . self::PREVIEW_ACTION, array( $this, 'handle_preview' ) );
+		add_action( 'admin_enqueue_scripts', array( $this, 'maybe_enqueue_assets' ) );
 	}
 
 	/**
 	 * Register the submenu under WooCommerce.
 	 */
 	public function register_menu() {
-		add_submenu_page(
+		$this->page_hook_suffix = add_submenu_page(
 			'woocommerce',
 			__( "Milan's Invoices", 'milans-invoices-for-woo' ),
 			__( "Milan's Invoices", 'milans-invoices-for-woo' ),
 			'manage_woocommerce',
 			'milan-invoices-settings',
 			array( $this, 'render_settings_page' )
+		);
+	}
+
+	/**
+	 * Enqueue the preview-refresh script, only on our own settings screen.
+	 *
+	 * @param string $hook Current admin page hook suffix.
+	 */
+	public function maybe_enqueue_assets( $hook ) {
+
+		if ( $hook !== $this->page_hook_suffix ) {
+			return;
+		}
+
+		wp_enqueue_script(
+			'milan-inv-settings-preview',
+			MILAN_INV_URL . 'assets/js/settings-preview.js',
+			array(),
+			MILAN_INV_VERSION,
+			true
 		);
 	}
 
@@ -317,19 +346,6 @@ class Milan_Invoices_Settings {
 						src="<?php echo esc_url( $this->get_preview_url() ); ?>"
 						style="width: 100%; height: 780px; border: 1px solid #dcdcde; background: #fff;"
 					></iframe>
-					<script>
-						( function () {
-							var button = document.getElementById( 'milan-inv-refresh-preview' );
-							var frame  = document.getElementById( 'milan-inv-preview-frame' );
-							if ( button && frame ) {
-								button.addEventListener( 'click', function () {
-									var src = frame.getAttribute( 'src' );
-									var separator = src.indexOf( '?' ) === -1 ? '?' : '&';
-									frame.setAttribute( 'src', src.replace( /([?&])t=\d+/, '$1t=' + Date.now() ) );
-								} );
-							}
-						} )();
-					</script>
 				</div>
 			</div>
 		</div>
