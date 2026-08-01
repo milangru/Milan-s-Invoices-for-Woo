@@ -4,30 +4,21 @@ Automatically generates, attaches, and manages branded PDF invoices for WooComme
 
 ## Installation
 
+This repository already includes a fully built `vendor/` folder — Dompdf and its dependencies are ready to
+go, nothing needs to be installed or compiled.
+
 1. Copy this folder into `wp-content/plugins/milans-invoices-for-woo/`.
-2. Install the Dompdf dependency (required — the plugin will show an admin error if missing):
-   ```bash
-   cd wp-content/plugins/milans-invoices-for-woo
-   composer install --no-dev --optimize-autoloader
-   ```
-3. **Check the "Build notes" section below before skipping this.** Dompdf 3.x may or may not ship its own
-   `VERSION` file (earlier 2.x releases didn't, which caused a real bug — see "Build notes"). Don't create
-   one blindly. Only if you hit `Uncaught ValueError: Path cannot be empty` when generating a PDF, run:
-   ```bash
-   composer show dompdf/dompdf   # confirm the exact installed version first
-   echo "<version from above>" > vendor/dompdf/dompdf/VERSION
-   ```
-   using whatever version `composer show` actually reports — never hardcode a version string here, since
-   it'll silently go stale (and get flagged as an "out of date library" by WordPress.org's Plugin Check,
-   which reads this exact file) the next time you upgrade dompdf.
-4. Activate the plugin in **Plugins > Installed Plugins**. Activation automatically creates
+2. Activate the plugin in **Plugins > Installed Plugins**. Activation automatically creates
    `wp-content/uploads/milan-invoices/` with a hardening `.htaccess` (`Deny from all` / `Options -Indexes`)
    and an empty `index.php`, so files in that folder can never be listed or accessed directly by URL —
    all downloads go through the nonce- and capability-protected `admin-post.php` handler.
-5. Go to **WooCommerce > Milan's Invoices** and fill in:
+3. Go to **WooCommerce > Milan's Invoices** and fill in:
    - Company Name, Company Address, Tax/VAT ID, Bank Account details.
    - Invoice Header / Footer (WYSIWYG). Supported placeholders:
      `{order_number}`, `{order_date}`, `{customer_name}`, `{total_amount}`.
+
+If you ever need to rebuild `vendor/` yourself (e.g. after upgrading Dompdf), see "Build notes" below —
+that section is developer/maintainer reference, not something you need for normal use of this repo.
 
 ## How it works
 
@@ -66,7 +57,10 @@ languages/milans-invoices-for-woo.pot         Translation template (text domain:
 
 ## Build notes
 
-**Why the manual `VERSION` file step exists.** `Dompdf\Options::__construct()` unconditionally reads a
+*The following is maintainer/developer reference — for rebuilding `vendor/` after a future Dompdf upgrade,
+or for understanding why the code and `vendor/` folder look the way they do. Not needed for normal use.*
+
+**Why a `VERSION` file check matters.** `Dompdf\Options::__construct()` unconditionally reads a
 `VERSION` file at its own package root with no existence check:
 ```php
 $versionFile = realpath(__DIR__ . '/../VERSION');
@@ -86,10 +80,21 @@ every update, so code that writes into its own plugin directory is against WP.or
 here, it would only ever actually run during local development via Composer — Plugin Check has no way to
 know that distinction from static analysis of the shipped files, and the underlying principle (don't ship
 files that CAN write into the plugin directory) is worth following anyway. So this is now a one-time manual
-step (see "Installation" above) that a developer runs once per release, on their own machine, before the
+step that a developer runs once per release, on their own machine, before the
 `vendor/` folder ever gets packaged or committed — the shipped plugin itself never writes to its own
 directory at runtime. If that file is ever missing on a deployed site regardless, `render_pdf_bytes()`
 catches the resulting error and returns a clear, actionable `WP_Error` instead of crashing.
+
+The `vendor/` folder committed to this repo already has a correct `VERSION` file matching the currently
+installed Dompdf version (`v3.1.6`), so nothing needs doing right now. If you upgrade Dompdf later, rebuild
+`vendor/` from scratch (see "Rebuild vendor/ from scratch" below), then re-check whether a `VERSION` file is
+still needed for the new version — never hardcode a version string, since it'll silently go stale and get
+flagged as an "out of date library" by WordPress.org's Plugin Check the next time you upgrade:
+```bash
+composer show dompdf/dompdf   # confirm the exact installed version first
+echo "<version from above>" > vendor/dompdf/dompdf/VERSION   # only if generating a PDF throws
+                                                                # "Uncaught ValueError: Path cannot be empty"
+```
 
 **Why Dompdf isn't namespace-scoped.** Dompdf is bundled here as-is, without namespace-prefixing. An earlier
 version of this plugin tried scoping it under a private namespace (via a tool called Strauss) so it could
@@ -103,25 +108,26 @@ a version mismatch with another actively-bundling plugin.
 
 ## WordPress.org submission notes
 
-If/when this plugin is submitted to the WordPress.org repository, commit `vendor/` into the SVN `trunk/`
-(after running `composer install --no-dev --optimize-autoloader`) rather than relying on Composer running at
-install time — WP.org doesn't run build steps.
+This repo's `vendor/` is already the clean, submission-ready build (verified: no Strauss/dev-toolchain
+leftovers, correct Dompdf `v3.1.6`, no inline `<script>` tags — see "Rebuild vendor/ from scratch" below
+only if that ever changes). If/when submitting to the WordPress.org repository, commit `vendor/` as-is into
+the SVN `trunk/` — WP.org doesn't run build steps, so it needs to already be built.
 
-**Rebuild `vendor/` from scratch before every submission.** If your `vendor/` folder was ever built while
-`composer.json` still required `brianhenryie/strauss` (an earlier, abandoned approach — see "Build notes"
-above), a plain `composer install` at that time would have pulled in that whole dev toolchain (Strauss
+**Rebuild `vendor/` from scratch if it's ever built again from an older `composer.json`.** An earlier,
+abandoned version of this plugin's `composer.json` required `brianhenryie/strauss` for namespace-scoping. A
+plain `composer install` under that old `composer.json` would pull in that whole dev toolchain (Strauss
 itself, `composer/composer`, `symfony/console`, `seld/jsonlint`, `justinrainbow/json-schema`,
 `nikic/php-parser`, PHPUnit test folders inside other packages, etc.) — none of which belongs in a
 WordPress.org submission, and Plugin Check will flag every one of them ("Not permitted files" /
-"Included Unneeded Folders"). The current `composer.json` has no `require-dev` entries at all, so the fix
-is simply:
+"Included Unneeded Folders"). The current `composer.json` has no `require-dev` entries at all, so if you
+ever need to rebuild:
 ```bash
 rm -rf vendor composer.lock
 composer install --no-dev --optimize-autoloader
 ```
 A `.distignore` file is included as a second line of defense for `wp dist-archive`, but doesn't help if
 you're zipping the folder manually or committing directly to SVN — always rebuild `vendor/` fresh rather
-than reusing an old one.
+than reusing an old one, and never merge a new zip's files over an old, un-deleted plugin folder.
 
 **Plugin header requirements.** `Author URI` must resolve (200, not 404) — point it at somewhere that
 actually exists, e.g. a GitHub profile, not an unpublished GitHub Pages site. Since this plugin's slug
