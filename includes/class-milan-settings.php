@@ -12,10 +12,17 @@ defined( 'ABSPATH' ) || exit;
  */
 class Milan_Invoices_Settings {
 
-	const OPTION_KEY = 'milan_inv_settings';
-	const NONCE_ACTION = 'milan_inv_save_settings';
-	const NONCE_FIELD  = 'milan_inv_settings_nonce';
+	const OPTION_KEY     = 'milan_inv_settings';
+	const NONCE_ACTION   = 'milan_inv_save_settings';
+	const NONCE_FIELD    = 'milan_inv_settings_nonce';
 	const PREVIEW_ACTION = 'milan_inv_preview';
+
+	/**
+	 * Unsaved form values used only while rendering the settings-page preview.
+	 *
+	 * @var array|null
+	 */
+	private static $preview_override = null;
 
 	/**
 	 * The admin page hook suffix returned by add_submenu_page(), used to only
@@ -95,7 +102,31 @@ class Milan_Invoices_Settings {
 		if ( ! is_array( $saved ) ) {
 			$saved = array();
 		}
-		return wp_parse_args( $saved, self::get_defaults() );
+
+		$settings = wp_parse_args( $saved, self::get_defaults() );
+
+		if ( null !== self::$preview_override ) {
+			$settings = array_merge( $settings, self::$preview_override );
+		}
+
+		return $settings;
+	}
+
+	/**
+	 * Sanitize raw (already unslashed) settings input.
+	 *
+	 * @param array $data Raw input, e.g. wp_unslash( $_POST ).
+	 * @return array
+	 */
+	public static function sanitize_settings( $data ) {
+		return array(
+			'company_name'    => isset( $data['company_name'] ) ? sanitize_text_field( $data['company_name'] ) : '',
+			'company_address' => isset( $data['company_address'] ) ? sanitize_textarea_field( $data['company_address'] ) : '',
+			'tax_id'          => isset( $data['tax_id'] ) ? sanitize_text_field( $data['tax_id'] ) : '',
+			'bank_account'    => isset( $data['bank_account'] ) ? sanitize_textarea_field( $data['bank_account'] ) : '',
+			'header_content'  => isset( $data['header_content'] ) ? wp_kses_post( $data['header_content'] ) : '',
+			'footer_content'  => isset( $data['footer_content'] ) ? wp_kses_post( $data['footer_content'] ) : '',
+		);
 	}
 
 	/**
@@ -116,14 +147,7 @@ class Milan_Invoices_Settings {
 			wp_die( esc_html__( 'You do not have permission to perform this action.', 'milans-invoices-for-woo' ) );
 		}
 
-		$settings = array(
-			'company_name'    => isset( $_POST['company_name'] ) ? sanitize_text_field( wp_unslash( $_POST['company_name'] ) ) : '',
-			'company_address' => isset( $_POST['company_address'] ) ? sanitize_textarea_field( wp_unslash( $_POST['company_address'] ) ) : '',
-			'tax_id'          => isset( $_POST['tax_id'] ) ? sanitize_text_field( wp_unslash( $_POST['tax_id'] ) ) : '',
-			'bank_account'    => isset( $_POST['bank_account'] ) ? sanitize_textarea_field( wp_unslash( $_POST['bank_account'] ) ) : '',
-			'header_content'  => isset( $_POST['header_content'] ) ? wp_kses_post( wp_unslash( $_POST['header_content'] ) ) : '',
-			'footer_content'  => isset( $_POST['footer_content'] ) ? wp_kses_post( wp_unslash( $_POST['footer_content'] ) ) : '',
-		);
+		$settings = self::sanitize_settings( wp_unslash( $_POST ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized field by field inside sanitize_settings().
 
 		update_option( self::OPTION_KEY, $settings );
 
@@ -169,9 +193,22 @@ class Milan_Invoices_Settings {
 			wp_die( esc_html__( 'You do not have permission to access this page.', 'milans-invoices-for-woo' ), '', array( 'response' => 403 ) );
 		}
 
-		$nonce = isset( $_GET['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ) : '';
+		$is_post = isset( $_SERVER['REQUEST_METHOD'] ) && 'POST' === $_SERVER['REQUEST_METHOD'];
+
+		if ( $is_post ) {
+			$nonce = isset( $_POST['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ) : '';
+		} else {
+			$nonce = isset( $_GET['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ) : '';
+		}
+
 		if ( ! wp_verify_nonce( $nonce, self::PREVIEW_ACTION ) ) {
 			wp_die( esc_html__( 'Security check failed.', 'milans-invoices-for-woo' ), '', array( 'response' => 403 ) );
+		}
+
+		// POST = live preview of the current, possibly unsaved, form values.
+		// GET (initial iframe load) = preview of the saved settings.
+		if ( $is_post ) {
+			self::$preview_override = self::sanitize_settings( wp_unslash( $_POST ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 		}
 
 		$order = $this->get_preview_order();
@@ -334,7 +371,7 @@ class Milan_Invoices_Settings {
 				<div style="flex: 1 1 40%; min-width: 360px; position: sticky; top: 32px;">
 					<h2 style="margin-top: 0;"><?php esc_html_e( 'Invoice Preview', 'milans-invoices-for-woo' ); ?></h2>
 					<p class="description">
-						<?php esc_html_e( 'Rendered from your most recent order, using the settings currently saved above. Save changes, then refresh to see them reflected.', 'milans-invoices-for-woo' ); ?>
+						<?php esc_html_e( 'Rendered from your most recent order. Click Refresh Preview to see your current form values before saving.', 'milans-invoices-for-woo' ); ?>
 					</p>
 					<p>
 						<button type="button" id="milan-inv-refresh-preview" class="button">
@@ -343,9 +380,22 @@ class Milan_Invoices_Settings {
 					</p>
 					<iframe
 						id="milan-inv-preview-frame"
+						name="milan-inv-preview-frame"
 						src="<?php echo esc_url( $this->get_preview_url() ); ?>"
 						style="width: 100%; height: 780px; border: 1px solid #dcdcde; background: #fff;"
 					></iframe>
+
+					<form id="milan-inv-preview-form" method="post" target="milan-inv-preview-frame"
+						action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:none;">
+						<input type="hidden" name="action" value="<?php echo esc_attr( self::PREVIEW_ACTION ); ?>" />
+						<?php wp_nonce_field( self::PREVIEW_ACTION, '_wpnonce', false ); ?>
+						<input type="hidden" name="company_name" value="" />
+						<textarea name="company_address"></textarea>
+						<input type="hidden" name="tax_id" value="" />
+						<textarea name="bank_account"></textarea>
+						<textarea name="header_content"></textarea>
+						<textarea name="footer_content"></textarea>
+					</form>
 				</div>
 			</div>
 		</div>
@@ -355,8 +405,8 @@ class Milan_Invoices_Settings {
 	/**
 	 * Replace supported placeholders with live order data.
 	 *
-	 * @param string    $content Raw content containing placeholders.
-	 * @param WC_Order  $order   Order object.
+	 * @param string   $content Raw content containing placeholders.
+	 * @param WC_Order $order   Order object.
 	 * @return string
 	 */
 	public static function replace_placeholders( $content, $order ) {
@@ -366,10 +416,10 @@ class Milan_Invoices_Settings {
 		}
 
 		$replacements = array(
-			'{order_number}' => $order->get_order_number(),
-			'{order_date}'   => wc_format_datetime( $order->get_date_created() ),
+			'{order_number}'  => $order->get_order_number(),
+			'{order_date}'    => wc_format_datetime( $order->get_date_created() ),
 			'{customer_name}' => trim( $order->get_formatted_billing_full_name() ),
-			'{total_amount}' => wp_strip_all_tags( wc_price( $order->get_total(), array( 'currency' => $order->get_currency() ) ) ),
+			'{total_amount}'  => wp_strip_all_tags( wc_price( $order->get_total(), array( 'currency' => $order->get_currency() ) ) ),
 		);
 
 		return str_replace( array_keys( $replacements ), array_values( $replacements ), $content );

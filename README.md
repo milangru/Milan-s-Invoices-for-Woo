@@ -13,9 +13,9 @@ go, nothing needs to be installed or compiled.
    and an empty `index.php`, so files in that folder can never be listed or accessed directly by URL —
    all downloads go through the nonce- and capability-protected `admin-post.php` handler.
 3. Go to **WooCommerce > Milan's Invoices** and fill in:
-   - Company Name, Company Address, Tax/VAT ID, Bank Account details.
-   - Invoice Header / Footer (WYSIWYG). Supported placeholders:
-     `{order_number}`, `{order_date}`, `{customer_name}`, `{total_amount}`.
+    - Company Name, Company Address, Tax/VAT ID, Bank Account details.
+    - Invoice Header / Footer (WYSIWYG). Supported placeholders:
+      `{order_number}`, `{order_date}`, `{customer_name}`, `{total_amount}`.
 
 If you ever need to rebuild `vendor/` yourself (e.g. after upgrading Dompdf), see "Build notes" below —
 that section is developer/maintainer reference, not something you need for normal use of this repo.
@@ -31,8 +31,12 @@ that section is developer/maintainer reference, not something you need for norma
   the **"Customer Completed Order"** email (`customer_completed_order`).
 - **WooCommerce > Milan's Invoices** includes a live PDF preview panel alongside the settings form. It
   renders your most recently created order through the actual invoice template and Dompdf — the same code
-  path used for real invoices — so what you see is exactly what customers will get. Save your settings, then
-  click "Refresh Preview" to see the changes reflected.
+  path used for real invoices — so what you see is exactly what customers will get. Click "Refresh
+  Preview" and the panel reflects whatever is currently in the form, **including unsaved changes**
+  (the visual editor content is synced first). The current form values are POSTed to the nonce- and
+  capability-protected `admin-post.php` preview handler, applied as a temporary in-memory override of the
+  saved settings for that single request, and discarded afterwards — nothing is written to the database or
+  to disk until you click "Save Settings".
 - Admins get a **Milan's Invoice** metabox on the single order screen (works with both HPOS and legacy
   post-based orders) showing status, invoice number, a **Download PDF** button, and a nonce-protected
   **Regenerate Invoice** button.
@@ -53,19 +57,22 @@ includes/class-milan-trigger.php         Status hook, email attachment, My Accou
 includes/class-milan-admin-order.php     HPOS-compatible order metabox (download/regenerate)
 templates/invoice-pdf-template.php       HTML invoice layout used by Dompdf
 languages/milans-invoices-for-woo.pot         Translation template (text domain: milans-invoices-for-woo)
+assets/js/settings-preview.js            Refresh Preview: syncs form values (incl. TinyMCE) and POSTs them to the preview iframe
 ```
 
 ## Build notes
 
-*The following is maintainer/developer reference — for rebuilding `vendor/` after a future Dompdf upgrade,
-or for understanding why the code and `vendor/` folder look the way they do. Not needed for normal use.*
+_The following is maintainer/developer reference — for rebuilding `vendor/` after a future Dompdf upgrade,
+or for understanding why the code and `vendor/` folder look the way they do. Not needed for normal use._
 
 **Why a `VERSION` file check matters.** `Dompdf\Options::__construct()` unconditionally reads a
 `VERSION` file at its own package root with no existence check:
+
 ```php
 $versionFile = realpath(__DIR__ . '/../VERSION');
 if (($version = file_get_contents($versionFile)) !== false) { ... }
 ```
+
 but the Composer/Packagist distribution of `dompdf/dompdf` doesn't actually ship that file. `realpath()` on
 the missing path returns `false`, which casts to an empty string, and PHP 8.1+ throws `Uncaught ValueError:
 Path cannot be empty` out of `file_get_contents('')` — inside Dompdf's own constructor, before this plugin
@@ -90,6 +97,7 @@ installed Dompdf version (`v3.1.6`), so nothing needs doing right now. If you up
 `vendor/` from scratch (see "Rebuild vendor/ from scratch" below), then re-check whether a `VERSION` file is
 still needed for the new version — never hardcode a version string, since it'll silently go stale and get
 flagged as an "out of date library" by WordPress.org's Plugin Check the next time you upgrade:
+
 ```bash
 composer show dompdf/dompdf   # confirm the exact installed version first
 echo "<version from above>" > vendor/dompdf/dompdf/VERSION   # only if generating a PDF throws
@@ -121,10 +129,12 @@ itself, `composer/composer`, `symfony/console`, `seld/jsonlint`, `justinrainbow/
 WordPress.org submission, and Plugin Check will flag every one of them ("Not permitted files" /
 "Included Unneeded Folders"). The current `composer.json` has no `require-dev` entries at all, so if you
 ever need to rebuild:
+
 ```bash
 rm -rf vendor composer.lock
 composer install --no-dev --optimize-autoloader
 ```
+
 A `.distignore` file is included as a second line of defense for `wp dist-archive`, but doesn't help if
 you're zipping the folder manually or committing directly to SVN — always rebuild `vendor/` fresh rather
 than reusing an old one, and never merge a new zip's files over an old, un-deleted plugin folder.

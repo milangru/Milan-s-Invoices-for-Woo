@@ -2,11 +2,11 @@
 Contributors: milangru
 Tags: woocommerce, invoice, pdf, orders, dompdf
 Requires at least: 6.0
-Tested up to: 7.0
+Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPLv2 or later
-License URI: https://d8ngmj85xjhrc0u3.jollibeefood.rest/licenses/gpl-2.0.html
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
 Automatically generates, attaches, and manages branded PDF invoices for WooCommerce orders.
 
@@ -24,7 +24,8 @@ it afterwards.
 * Admin settings screen (WooCommerce > Milan's Invoices) for company details, bank account info, and a
   WYSIWYG header/footer with placeholder support ({order_number}, {order_date}, {customer_name},
   {total_amount}).
-* Live invoice preview on the settings screen, rendered from your most recent real order.
+* Live invoice preview on the settings screen, rendered from your most recent real order. The preview
+  reflects your current form values, so you can see changes before saving them.
 * HPOS-compatible order metabox with Download / Regenerate Invoice actions.
 * Customer-facing "Download PDF Invoice" button on My Account > Orders.
 * Secure, capability-checked, nonce-protected downloads — invoice files are never directly browsable.
@@ -32,7 +33,7 @@ it afterwards.
 
 **Requirements**
 
-This plugin bundles [Dompdf](https://d8ngmj9r7jh6vjeypbxbfy0.jollibeefood.rest/) via Composer to render PDFs. See "Installation" below.
+This plugin bundles [Dompdf](https://github.com/dompdf/dompdf) via Composer to render PDFs. See "Installation" below.
 
 == Installation ==
 
@@ -63,6 +64,15 @@ empty `index.php`. Downloads are only served through a nonce-protected, capabili
 Yes, from My Account > Orders, for orders in Processing or Completed status once an invoice has been
 generated for them.
 
+= Does the settings preview show changes I haven't saved yet? =
+
+Yes. Click "Refresh Preview" and the preview is rendered with whatever is currently in the form,
+including the header and footer editors. Nothing is saved until you click "Save Settings".
+
+= Why does the preview say it needs an order? =
+
+The preview is rendered from your most recent real order, so at least one order must exist in your store.
+
 == Screenshots ==
 
 1. Settings screen with live invoice preview.
@@ -70,10 +80,17 @@ generated for them.
 
 == Changelog ==
 
+= 1.0.1 =
+* New: the settings-page preview now reflects unsaved form values, including the header and footer editors. Nothing is stored until you click "Save Settings".
+* Tweak: settings sanitization is now shared between saving and previewing.
+
 = 1.0.0 =
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.0.1 =
+The settings preview now shows your current, unsaved changes.
 
 = 1.0.0 =
 Initial release.
