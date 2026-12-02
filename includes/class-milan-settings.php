@@ -32,6 +32,14 @@ class Milan_Invoices_Settings {
 	 */
 	private $page_hook_suffix = '';
 
+    	/**
+	 * Whether settings were saved in this request (used to show an inline
+	 * notice on our own settings page instead of via admin_notices).
+	 *
+	 * @var bool
+	 */
+	private $saved = false;
+
 	/**
 	 * Constructor - wire up hooks.
 	 */
@@ -89,6 +97,7 @@ class Milan_Invoices_Settings {
 			'bank_account'    => '',
 			'header_content'  => '',
 			'footer_content'  => __( 'Thank you for your business!', 'milans-invoices-for-woo' ),
+			'delete_data'     => 0,
 		);
 	}
 
@@ -126,6 +135,7 @@ class Milan_Invoices_Settings {
 			'bank_account'    => isset( $data['bank_account'] ) ? sanitize_textarea_field( $data['bank_account'] ) : '',
 			'header_content'  => isset( $data['header_content'] ) ? wp_kses_post( $data['header_content'] ) : '',
 			'footer_content'  => isset( $data['footer_content'] ) ? wp_kses_post( $data['footer_content'] ) : '',
+			'delete_data'     => empty( $data['delete_data'] ) ? 0 : 1,
 		);
 	}
 
@@ -149,16 +159,9 @@ class Milan_Invoices_Settings {
 
 		$settings = self::sanitize_settings( wp_unslash( $_POST ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized field by field inside sanitize_settings().
 
-		update_option( self::OPTION_KEY, $settings );
+				update_option( self::OPTION_KEY, $settings );
 
-		add_action(
-			'admin_notices',
-			function () {
-				echo '<div class="notice notice-success is-dismissible"><p>' .
-					esc_html__( 'Invoice settings saved.', 'milans-invoices-for-woo' ) .
-					'</p></div>';
-			}
-		);
+		$this->saved = true;
 	}
 
 	/**
@@ -274,14 +277,11 @@ class Milan_Invoices_Settings {
 		<div class="wrap milan-inv-settings">
 			<h1><?php esc_html_e( "Milan's Invoices — Settings", 'milans-invoices-for-woo' ); ?></h1>
 
+			<?php if ( $this->saved ) : ?>
+				<div class="notice notice-success inline"><p><?php esc_html_e( 'Invoice settings saved.', 'milans-invoices-for-woo' ); ?></p></div>
+			<?php endif; ?>
+
 			<p>
-				<?php
-				esc_html_e(
-					'Available placeholders for Header/Footer content: {order_number}, {order_date}, {customer_name}, {total_amount}',
-					'milans-invoices-for-woo'
-				);
-				?>
-			</p>
 
 			<div style="display: flex; gap: 24px; align-items: flex-start;">
 				<div style="flex: 1 1 60%; min-width: 0;">
@@ -358,6 +358,20 @@ class Milan_Invoices_Settings {
 					)
 				);
 				?>
+
+				<h2><?php esc_html_e( 'Data', 'milans-invoices-for-woo' ); ?></h2>
+				<table class="form-table" role="presentation">
+					<tr>
+						<th scope="row"><?php esc_html_e( 'Uninstall', 'milans-invoices-for-woo' ); ?></th>
+						<td>
+							<label for="delete_data">
+								<input type="checkbox" id="delete_data" name="delete_data" value="1" <?php checked( ! empty( $settings['delete_data'] ) ); ?> />
+								<?php esc_html_e( 'Delete all plugin data (settings, invoice PDFs and invoice order meta) when the plugin is deleted', 'milans-invoices-for-woo' ); ?>
+							</label>
+							<p class="description"><?php esc_html_e( 'Leave unchecked to keep your invoices: some jurisdictions require invoices to be retained.', 'milans-invoices-for-woo' ); ?></p>
+						</td>
+					</tr>
+				</table>
 
 				<p class="submit">
 					<button type="submit" name="milan_inv_save" class="button button-primary">

@@ -28,6 +28,10 @@ $footer_html = Milan_Invoices_Settings::replace_placeholders( $settings['footer_
 $billing_address = $order->get_formatted_billing_address();
 $currency_args    = array( 'currency' => $order->get_currency() );
 $row_index        = 0;
+
+$invoice_date_raw = $order->get_meta( Milan_Invoices_PDF::META_DATE, true );
+$invoice_date     = $invoice_date_raw ? new WC_DateTime( $invoice_date_raw, wp_timezone() ) : new WC_DateTime();
+
 ?>
 <!DOCTYPE html>
 <html lang="<?php echo esc_attr( get_locale() ); ?>">
@@ -272,7 +276,7 @@ $row_index        = 0;
 				</div>
 				<div class="meta-row">
 					<span class="meta-label"><?php esc_html_e( 'Invoice Date', 'milans-invoices-for-woo' ); ?>:</span>
-					<?php echo esc_html( wc_format_datetime( new WC_DateTime() ) ); ?>
+					<?php echo esc_html( wc_format_datetime( $invoice_date ) ); ?>
 				</div>
 				<div class="meta-row">
 					<span class="meta-label"><?php esc_html_e( 'Payment Method', 'milans-invoices-for-woo' ); ?>:</span>

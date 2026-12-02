@@ -14,6 +14,7 @@ class Milan_Invoices_Admin_Order {
 
 	const REGENERATE_ACTION = 'milan_inv_regenerate';
 	const NONCE_ACTION      = 'milan_inv_regenerate_nonce';
+	const ERROR_TRANSIENT   = 'milan_inv_error_';
 
 	/**
 	 * Constructor - wire up hooks.
@@ -26,12 +27,26 @@ class Milan_Invoices_Admin_Order {
 	}
 
 	/**
-	 * Surface the result of a "Regenerate Invoice" action as a visible admin
-	 * notice, instead of silently redirecting with no feedback.
+	 * Whether the current admin screen is the order edit screen.
+	 *
+	 * @return bool
+	 */
+	private function is_order_screen() {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		return $screen && $this->get_order_screen_id() === $screen->id;
+	}
+
+	/**
+	 * Surface the result of a "Regenerate Invoice" action on the order edit
+	 * screen only, instead of on every admin page.
 	 */
 	public function maybe_show_regenerate_notice() {
 
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only display flag set by our own redirect in handle_regenerate(), which already verified the nonce before redirecting here; nothing is processed or changed based on this value.
+		if ( ! $this->is_order_screen() || ! current_user_can( 'manage_woocommerce' ) ) {
+			return;
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only display flag set by our own redirect in handle_regenerate(), which verified the nonce first; nothing is changed based on it.
 		if ( isset( $_GET['milan_inv_regenerated'] ) ) {
 			echo '<div class="notice notice-success is-dismissible"><p>' .
 				esc_html__( 'Invoice regenerated successfully.', 'milans-invoices-for-woo' ) .
@@ -39,13 +54,14 @@ class Milan_Invoices_Admin_Order {
 			return;
 		}
 
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only display flag set by our own redirect in handle_regenerate(), which already verified the nonce before redirecting here; the value is only ever echoed (escaped below), never used to change state.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display flag only; the message itself comes from a per-user transient, never from the URL.
 		if ( isset( $_GET['milan_inv_error'] ) ) {
-			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- see above; sanitized and escaped before output, purely for display.
-			$message = sanitize_text_field( wp_unslash( $_GET['milan_inv_error'] ) );
+			$key     = self::ERROR_TRANSIENT . get_current_user_id();
+			$message = get_transient( $key );
+			delete_transient( $key );
 			echo '<div class="notice notice-error is-dismissible"><p>' .
-				esc_html__( 'Milan\'s Invoice: PDF generation failed —', 'milans-invoices-for-woo' ) . ' ' .
-				esc_html( $message ) .
+				esc_html__( 'PDF generation failed.', 'milans-invoices-for-woo' ) . ' ' .
+				esc_html( is_string( $message ) ? $message : '' ) .
 				'</p></div>';
 		}
 	}
@@ -81,13 +97,21 @@ class Milan_Invoices_Admin_Order {
 	}
 
 	/**
-	 * Only load light inline styles on the order screen.
-	 *
-	 * @param string $hook Current admin page hook.
+	 * Enqueue the small confirm-dialog script on the order edit screen.
 	 */
-	public function maybe_enqueue_assets( $hook ) {
-		// No external assets required; metabox uses minimal inline styling.
-		unset( $hook );
+	public function maybe_enqueue_assets() {
+
+		if ( ! $this->is_order_screen() ) {
+			return;
+		}
+
+		wp_enqueue_script(
+			'milan-inv-admin-order',
+			MILAN_INV_URL . 'assets/js/admin-order.js',
+			array(),
+			MILAN_INV_VERSION,
+			true
+		);
 	}
 
 	/**
@@ -158,8 +182,8 @@ class Milan_Invoices_Admin_Order {
 			<?php endif; ?>
 
 			<p>
-				<a href="<?php echo esc_url( $regenerate_url ); ?>" class="button"
-					onclick="return confirm('<?php echo esc_js( __( 'This will overwrite the existing invoice PDF. Continue?', 'milans-invoices-for-woo' ) ); ?>');">
+				<a href="<?php echo esc_url( $regenerate_url ); ?>" class="button milan-inv-regenerate"
+					data-confirm="<?php echo esc_attr__( 'This will overwrite the existing invoice PDF. Continue?', 'milans-invoices-for-woo' ); ?>">
 					<?php esc_html_e( 'Regenerate Invoice', 'milans-invoices-for-woo' ); ?>
 				</a>
 			</p>
@@ -193,7 +217,8 @@ class Milan_Invoices_Admin_Order {
 		$redirect = $order->get_edit_order_url();
 
 		if ( is_wp_error( $result ) ) {
-			$redirect = add_query_arg( 'milan_inv_error', rawurlencode( $result->get_error_message() ), $redirect );
+			set_transient( self::ERROR_TRANSIENT . get_current_user_id(), $result->get_error_message(), MINUTE_IN_SECONDS );
+			$redirect = add_query_arg( 'milan_inv_error', '1', $redirect );
 		} else {
 			$redirect = add_query_arg( 'milan_inv_regenerated', '1', $redirect );
 		}

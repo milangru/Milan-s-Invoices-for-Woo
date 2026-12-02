@@ -24,12 +24,12 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Core plugin constants.
  */
-define( 'MILAN_INV_VERSION', '1.0.0' );
+define( 'MILAN_INV_VERSION', '1.0.1' );
 define( 'MILAN_INV_FILE', __FILE__ );
 define( 'MILAN_INV_PATH', plugin_dir_path( __FILE__ ) );
 define( 'MILAN_INV_URL', plugin_dir_url( __FILE__ ) );
 define( 'MILAN_INV_BASENAME', plugin_basename( __FILE__ ) );
-define( 'MILAN_INV_UPLOAD_DIRNAME', 'milan-invoices' );
+define( 'MILAN_INV_UPLOAD_DIRNAME', 'milans-invoices-for-woo' );
 
 /**
  * Declare HPOS (High-Performance Order Storage) compatibility.
@@ -118,6 +118,10 @@ final class Milan_Invoices_Woo {
 		if ( ! current_user_can( 'activate_plugins' ) ) {
 			return;
 		}
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( ! $screen || 'plugins' !== $screen->id ) {
+			return;
+		}
 		echo '<div class="notice notice-error"><p>';
 		echo esc_html__( "Milan's Invoices for Woo requires WooCommerce to be installed and active.", 'milans-invoices-for-woo' );
 		echo '</p></div>';
@@ -129,7 +133,6 @@ final class Milan_Invoices_Woo {
 	private function load_dependencies() {
 
 		// Dompdf itself is loaded lazily by Milan_Invoices_PDF only when a PDF
-		// actually needs rendering, via the Strauss-prefixed vendor-prefixed/
 		// autoloader (falling back to vendor/autoload.php in local dev).
 		require_once MILAN_INV_PATH . 'includes/class-milan-settings.php';
 		require_once MILAN_INV_PATH . 'includes/class-milan-pdf.php';

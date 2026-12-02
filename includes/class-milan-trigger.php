@@ -95,9 +95,9 @@ class Milan_Invoices_Trigger {
 			Milan_Invoices_PDF::generate_invoice( $order, false );
 		}
 
-		$path = $order->get_meta( Milan_Invoices_PDF::META_PATH, true );
+		$path = Milan_Invoices_PDF::get_invoice_file( $order );
 
-		if ( $path && file_exists( $path ) ) {
+		if ( $path ) {
 			$attachments[] = $path;
 		}
 
@@ -196,7 +196,7 @@ class Milan_Invoices_Trigger {
 			}
 		}
 
-		$filepath = $order->get_meta( Milan_Invoices_PDF::META_PATH, true );
+		$filepath = Milan_Invoices_PDF::get_invoice_file( $order );
 
 		// Validate the resolved path stays within the secure invoices directory.
 		$real_base = realpath( Milan_Invoices_PDF::get_upload_dir() );

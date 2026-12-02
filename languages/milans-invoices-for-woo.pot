@@ -2,12 +2,12 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Milan's Invoices for Woo 1.0.0\n"
+"Project-Id-Version: Milan's Invoices for Woo 1.0.1\n"
 "Report-Msgid-Bugs-To: https://milangru.github.io/\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-07-25T00:00:00+00:00\n"
+"POT-Creation-Date: 2026-12-02T00:00:00+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.10.0\n"
 "X-Domain: milans-invoices-for-woo\n"
@@ -18,241 +18,307 @@ msgstr ""
 msgid "Milan's Invoices for Woo"
 msgstr ""
 
-#: milan-invoices-for-woo.php:118
-msgid "Milan's Invoices for Woo requires WooCommerce to be installed and active."
+#: milans-invoices-for-woo.php:126
+msgid ""
+"Milan's Invoices for Woo requires WooCommerce to be installed and active."
 msgstr ""
 
-#: includes/class-milan-settings.php:34
-#: includes/class-milan-settings.php:35
-msgid "Milan's Invoices"
+#: includes/class-milan-admin-order.php:52
+msgid "Invoice regenerated successfully."
 msgstr ""
 
-#: includes/class-milan-settings.php:65
-msgid "Thank you for your business!"
+#: includes/class-milan-admin-order.php:63
+msgid "PDF generation failed."
 msgstr ""
 
-#: includes/class-milan-settings.php:76
-msgid "Security check failed. Please try again."
-msgstr ""
-
-#: includes/class-milan-settings.php:80
-#: includes/class-milan-admin-order.php:158
-msgid "You do not have permission to perform this action."
-msgstr ""
-
-#: includes/class-milan-settings.php:106
-msgid "Invoice settings saved."
-msgstr ""
-
-#: includes/class-milan-settings.php:115
-msgid "You do not have permission to access this page."
-msgstr ""
-
-#: includes/class-milan-settings.php:119
-msgid "Milan's Invoices — Settings"
-msgstr ""
-
-#: includes/class-milan-settings.php:124
-msgid "Available placeholders for Header/Footer content: {order_number}, {order_date}, {customer_name}, {total_amount}"
-msgstr ""
-
-#: includes/class-milan-settings.php:129
-msgid "Seller Information"
-msgstr ""
-
-#: includes/class-milan-settings.php:134
-msgid "Company Name"
-msgstr ""
-
-#: includes/class-milan-settings.php:144
-msgid "Company Address"
-msgstr ""
-
-#: includes/class-milan-settings.php:155
-msgid "Tax / VAT ID"
-msgstr ""
-
-#: includes/class-milan-settings.php:165
-msgid "Bank Account Details"
-msgstr ""
-
-#: includes/class-milan-settings.php:177
-msgid "Invoice Header"
-msgstr ""
-
-#: includes/class-milan-settings.php:191
-msgid "Invoice Footer"
-msgstr ""
-
-#: includes/class-milan-settings.php:205
-msgid "Save Settings"
-msgstr ""
-
-#: includes/class-milan-pdf.php:78
-msgid "Invalid order supplied."
-msgstr ""
-
-#: includes/class-milan-pdf.php:93
-msgid "Dompdf library is missing. Run \"composer install\" in the plugin directory."
-msgstr ""
-
-#: includes/class-milan-pdf.php:98
-msgid "Invoice PDF template file is missing."
-msgstr ""
-
-#: includes/class-milan-pdf.php:130
-msgid "Could not write the PDF invoice file to disk."
-msgstr ""
-
-#: includes/class-milan-trigger.php:110
-msgid "Download PDF Invoice"
-msgstr ""
-
-#: includes/class-milan-trigger.php:139
-msgid "You must be logged in to download this invoice."
-msgstr ""
-
-#: includes/class-milan-trigger.php:140
-msgid "Access denied"
-msgstr ""
-
-#: includes/class-milan-trigger.php:150
-msgid "Security check failed."
-msgstr ""
-
-#: includes/class-milan-trigger.php:155
-msgid "Invoice not found."
-msgstr ""
-
-#: includes/class-milan-trigger.php:166
-msgid "You do not have permission to access this invoice."
-msgstr ""
-
-#: includes/class-milan-trigger.php:184
-msgid "Invoice file could not be located."
-msgstr ""
-
-#: includes/class-milan-admin-order.php:64
+#: includes/class-milan-admin-order.php:91
 msgid "Milan's Invoice"
 msgstr ""
 
-#: includes/class-milan-admin-order.php:80
+#: includes/class-milan-admin-order.php:127
 msgid "Unable to load order."
 msgstr ""
 
-#: includes/class-milan-admin-order.php:85
+#: includes/class-milan-admin-order.php:132
 msgid "You do not have permission to manage invoices."
 msgstr ""
 
-#: includes/class-milan-admin-order.php:115
+#: includes/class-milan-admin-order.php:156
 msgid "Status:"
 msgstr ""
 
-#: includes/class-milan-admin-order.php:117
+#: includes/class-milan-admin-order.php:158
 msgid "Generated"
 msgstr ""
 
-#: includes/class-milan-admin-order.php:119
+#: includes/class-milan-admin-order.php:160
 msgid "Not generated"
 msgstr ""
 
-#: includes/class-milan-admin-order.php:125
+#: includes/class-milan-admin-order.php:166
 msgid "Invoice Number:"
 msgstr ""
 
-#: includes/class-milan-admin-order.php:130
+#: includes/class-milan-admin-order.php:171
 msgid "Generated On:"
 msgstr ""
 
-#: includes/class-milan-admin-order.php:136
+#: includes/class-milan-admin-order.php:177
 msgid "Download PDF"
 msgstr ""
 
-#: includes/class-milan-admin-order.php:141
+#: includes/class-milan-admin-order.php:181
 msgid "No invoice has been generated for this order yet."
 msgstr ""
 
-#: includes/class-milan-admin-order.php:147
+#: includes/class-milan-admin-order.php:186
 msgid "This will overwrite the existing invoice PDF. Continue?"
 msgstr ""
 
-#: includes/class-milan-admin-order.php:149
+#: includes/class-milan-admin-order.php:187
 msgid "Regenerate Invoice"
 msgstr ""
 
-#: includes/class-milan-admin-order.php:165
-#: includes/class-milan-trigger.php:151
+#: includes/class-milan-admin-order.php:203
+#: includes/class-milan-settings.php:208 includes/class-milan-trigger.php:175
+msgid "Security check failed."
+msgstr ""
+
+#: includes/class-milan-admin-order.php:207
+#: includes/class-milan-settings.php:157
+msgid "You do not have permission to perform this action."
+msgstr ""
+
+#: includes/class-milan-admin-order.php:212
 msgid "Order not found."
 msgstr ""
 
-#: templates/invoice-pdf-template.php:78
-msgid "Invoice"
+#: includes/class-milan-pdf.php:202 includes/class-milan-pdf.php:267
+msgid "Invalid order supplied."
 msgstr ""
 
-#: templates/invoice-pdf-template.php:87
+#: includes/class-milan-pdf.php:231
+msgid "Could not write the PDF invoice file to disk."
+msgstr ""
+
+#: includes/class-milan-pdf.php:275
+msgid ""
+"Dompdf library is missing. Run \"composer install\" in the plugin directory."
+msgstr ""
+
+#: includes/class-milan-pdf.php:300
+msgid ""
+"Dompdf is missing its VERSION file. Run the build step described in README."
+"md (\"Build notes\") before deploying this plugin."
+msgstr ""
+
+#: includes/class-milan-pdf.php:306
+msgid "Invoice PDF template file is missing."
+msgstr ""
+
+#: includes/class-milan-settings.php:59 includes/class-milan-settings.php:60
+msgid "Milan's Invoices"
+msgstr ""
+
+#: includes/class-milan-settings.php:99
+msgid "Thank you for your business!"
+msgstr ""
+
+#: includes/class-milan-settings.php:153
+msgid "Security check failed. Please try again."
+msgstr ""
+
+#: includes/class-milan-settings.php:196 includes/class-milan-settings.php:272
+msgid "You do not have permission to access this page."
+msgstr ""
+
+#: includes/class-milan-settings.php:223
+msgid ""
+"No orders exist yet — create at least one order to preview the invoice "
+"template."
+msgstr ""
+
+#: includes/class-milan-settings.php:234
+msgid "Preview failed:"
+msgstr ""
+
+#: includes/class-milan-settings.php:278
+msgid "Milan's Invoices — Settings"
+msgstr ""
+
+#: includes/class-milan-settings.php:281
+msgid "Invoice settings saved."
+msgstr ""
+
+#: includes/class-milan-settings.php:292
+msgid "Seller Information"
+msgstr ""
+
+#: includes/class-milan-settings.php:296
+msgid "Company Name"
+msgstr ""
+
+#: includes/class-milan-settings.php:305
+msgid "Company Address"
+msgstr ""
+
+#: includes/class-milan-settings.php:315
+msgid "Tax / VAT ID"
+msgstr ""
+
+#: includes/class-milan-settings.php:324
+msgid "Bank Account Details"
+msgstr ""
+
+#: includes/class-milan-settings.php:334
+msgid "Invoice Header"
+msgstr ""
+
+#: includes/class-milan-settings.php:348
+msgid "Invoice Footer"
+msgstr ""
+
+#: includes/class-milan-settings.php:362
+msgid "Data"
+msgstr ""
+
+#: includes/class-milan-settings.php:365
+msgid "Uninstall"
+msgstr ""
+
+#: includes/class-milan-settings.php:369
+msgid ""
+"Delete all plugin data (settings, invoice PDFs and invoice order meta) when "
+"the plugin is deleted"
+msgstr ""
+
+#: includes/class-milan-settings.php:371
+msgid ""
+"Leave unchecked to keep your invoices: some jurisdictions require invoices "
+"to be retained."
+msgstr ""
+
+#: includes/class-milan-settings.php:378
+msgid "Save Settings"
+msgstr ""
+
+#: includes/class-milan-settings.php:386
+msgid "Invoice Preview"
+msgstr ""
+
+#: includes/class-milan-settings.php:388
+msgid ""
+"Rendered from your most recent order. Click Refresh Preview to see your "
+"current form values before saving."
+msgstr ""
+
+#: includes/class-milan-settings.php:392
+msgid "Refresh Preview"
+msgstr ""
+
+#: includes/class-milan-trigger.php:130
+msgid "Download PDF Invoice"
+msgstr ""
+
+#: includes/class-milan-trigger.php:160
+msgid "You must be logged in to download this invoice."
+msgstr ""
+
+#: includes/class-milan-trigger.php:161
+msgid "Access denied"
+msgstr ""
+
+#: includes/class-milan-trigger.php:180
+msgid "Invoice not found."
+msgstr ""
+
+#: includes/class-milan-trigger.php:189
+msgid "You do not have permission to access this invoice."
+msgstr ""
+
+#: includes/class-milan-trigger.php:206
+msgid "Invoice file could not be located."
+msgstr ""
+
+#: templates/invoice-pdf-template.php:266
 msgid "Tax/VAT ID:"
 msgstr ""
 
-#: templates/invoice-pdf-template.php:90
+#: templates/invoice-pdf-template.php:271
+msgid "Invoice"
+msgstr ""
+
+#: templates/invoice-pdf-template.php:274
+msgid "Order Date"
+msgstr ""
+
+#: templates/invoice-pdf-template.php:278
+msgid "Invoice Date"
+msgstr ""
+
+#: templates/invoice-pdf-template.php:282
+msgid "Payment Method"
+msgstr ""
+
+#: templates/invoice-pdf-template.php:292
+msgid "Bill To"
+msgstr ""
+
+#: templates/invoice-pdf-template.php:305
+msgid "Order Summary"
+msgstr ""
+
+#. translators: %d: number of items in the order.
+#: templates/invoice-pdf-template.php:311
+#, php-format
+msgid "%d item"
+msgid_plural "%d items"
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/invoice-pdf-template.php:316
 msgid "Bank Account:"
 msgstr ""
 
-#: templates/invoice-pdf-template.php:97
-msgid "Bill To:"
-msgstr ""
-
-#: templates/invoice-pdf-template.php:112
-msgid "Order Number:"
-msgstr ""
-
-#: templates/invoice-pdf-template.php:113
-msgid "Order Date:"
-msgstr ""
-
-#: templates/invoice-pdf-template.php:116
-msgid "Payment Method:"
-msgstr ""
-
-#: templates/invoice-pdf-template.php:117
-msgid "Invoice Date:"
-msgstr ""
-
-#: templates/invoice-pdf-template.php:124
+#: templates/invoice-pdf-template.php:327
 msgid "Image"
 msgstr ""
 
-#: templates/invoice-pdf-template.php:125
+#: templates/invoice-pdf-template.php:328
 msgid "Product"
 msgstr ""
 
-#: templates/invoice-pdf-template.php:126
-msgid "Quantity"
+#: templates/invoice-pdf-template.php:329
+msgid "Qty"
 msgstr ""
 
-#: templates/invoice-pdf-template.php:127
+#: templates/invoice-pdf-template.php:330
 msgid "Price"
 msgstr ""
 
-#: templates/invoice-pdf-template.php:128
+#: templates/invoice-pdf-template.php:331
+#: templates/invoice-pdf-template.php:391
 msgid "Total"
 msgstr ""
 
-#: templates/invoice-pdf-template.php:173
-msgid "Subtotal:"
+#: templates/invoice-pdf-template.php:369
+msgid "Subtotal"
 msgstr ""
 
-#: templates/invoice-pdf-template.php:178
-msgid "Shipping:"
+#: templates/invoice-pdf-template.php:374
+msgid "Shipping"
 msgstr ""
 
-#: templates/invoice-pdf-template.php:183
-msgid "Discount:"
+#: templates/invoice-pdf-template.php:380
+msgid "Discount"
 msgstr ""
 
-#: templates/invoice-pdf-template.php:188
-msgid "Tax:"
+#: templates/invoice-pdf-template.php:386
+msgid "Tax"
 msgstr ""
 
-#: templates/invoice-pdf-template.php:192
-msgid "Total:"
+#. translators: 1: invoice number, 2: company name.
+#: templates/invoice-pdf-template.php:406
+#, php-format
+msgid "Invoice %1$s — %2$s"
 msgstr ""

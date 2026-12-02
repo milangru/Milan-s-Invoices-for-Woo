@@ -13,8 +13,14 @@ defined( 'ABSPATH' ) || exit;
 class Milan_Invoices_PDF {
 
 	const META_GENERATED = '_milan_invoice_generated';
-	const META_PATH       = '_milan_invoice_path';
-	const META_NUMBER     = '_milan_invoice_number';
+	const META_FILE      = '_milan_invoice_file';
+	/**
+	 * Legacy meta (absolute path) written by 1.0.0. Read only for migration.
+	 */
+	const META_PATH      = '_milan_invoice_path';
+	const META_NUMBER    = '_milan_invoice_number';
+	const META_TOKEN     = '_milan_invoice_token';
+	const META_DATE      = '_milan_invoice_date';
 
 	/**
 	 * Constructor - currently no direct hooks; used as a service class.
@@ -43,6 +49,10 @@ class Milan_Invoices_PDF {
 				"<IfModule mod_authz_core.c>\n\tRequire all denied\n</IfModule>\n" .
 				"<IfModule !mod_authz_core.c>\n\tDeny from all\n</IfModule>\n";
 			file_put_contents( $htaccess_path, $htaccess_content ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+		}
+        $index_path = trailingslashit( $target_dir ) . 'index.php';
+		if ( ! file_exists( $index_path ) ) {
+			file_put_contents( $index_path, "<?php\n// Silence is golden.\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
 		}
 
 		return trailingslashit( $target_dir );
@@ -88,8 +98,85 @@ class Milan_Invoices_PDF {
 	 * @return string
 	 */
 	public static function get_invoice_filepath( $order ) {
-		$filename = sanitize_file_name( self::get_invoice_number( $order ) . '-' . $order->get_id() . '.pdf' );
+
+		// Per-order random token so filenames can't be guessed. Stored once and
+		// reused, so regenerating an invoice overwrites the same file.
+		$token = $order->get_meta( self::META_TOKEN, true );
+		if ( ! $token ) {
+			$token = wp_generate_password( 20, false, false );
+			$order->update_meta_data( self::META_TOKEN, $token );
+			$order->save_meta_data();
+		}
+
+		$filename = sanitize_file_name( self::get_invoice_number( $order ) . '-' . $order->get_id() . '-' . $token . '.pdf' );
 		return self::get_upload_dir() . $filename;
+	}
+
+	/**
+	 * Resolve the invoice PDF for an order to an absolute path.
+	 *
+	 * Only the file name is stored in order meta, and it is always resolved
+	 * against the current uploads directory, so moving the site does not
+	 * break existing invoices. Invoices created by 1.0.0 (absolute path,
+	 * guessable file name) are moved to the protected folder under a
+	 * tokenised file name the first time they are accessed.
+	 *
+	 * @param WC_Order $order Order object.
+	 * @return string Absolute path, or an empty string if there is no invoice file.
+	 */
+	public static function get_invoice_file( $order ) {
+
+		if ( ! $order instanceof WC_Order ) {
+			return '';
+		}
+
+		if ( '' === $order->get_meta( self::META_GENERATED, true ) ) {
+			return '';
+		}
+
+		$file = $order->get_meta( self::META_FILE, true );
+		if ( $file ) {
+			$path = self::get_upload_dir() . basename( $file );
+			return file_exists( $path ) ? $path : '';
+		}
+
+		return self::migrate_legacy_file( $order );
+	}
+
+	/**
+	 * Move an invoice stored by 1.0.0 to the tokenised file name.
+	 *
+	 * @param WC_Order $order Order object.
+	 * @return string New absolute path, or an empty string.
+	 */
+	private static function migrate_legacy_file( $order ) {
+
+		$legacy = $order->get_meta( self::META_PATH, true );
+		if ( ! $legacy || ! file_exists( $legacy ) ) {
+			return '';
+		}
+
+		$uploads   = wp_upload_dir();
+		$base      = realpath( $uploads['basedir'] );
+		$real      = realpath( $legacy );
+		if ( ! $base || ! $real || 0 !== strpos( $real, trailingslashit( $base ) ) ) {
+			return '';
+		}
+
+		$target = self::get_invoice_filepath( $order );
+		if ( ! copy( $real, $target ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_copy -- one-off migration inside the uploads directory.
+			return '';
+		}
+
+		$order->update_meta_data( self::META_FILE, basename( $target ) );
+		$order->delete_meta_data( self::META_PATH );
+		$order->save_meta_data();
+
+		if ( realpath( $target ) !== $real ) {
+			wp_delete_file( $real );
+		}
+
+		return $target;
 	}
 
 	/**
@@ -99,13 +186,7 @@ class Milan_Invoices_PDF {
 	 * @return bool
 	 */
 	public static function invoice_exists( $order ) {
-		if ( ! $order instanceof WC_Order ) {
-			return false;
-		}
-		$flag = $order->get_meta( self::META_GENERATED, true );
-		$path = $order->get_meta( self::META_PATH, true );
-
-		return ( '' !== $flag && $path && file_exists( $path ) );
+		return '' !== self::get_invoice_file( $order );
 	}
 
 	/**
@@ -121,8 +202,20 @@ class Milan_Invoices_PDF {
 			return new WP_Error( 'milan_inv_invalid_order', __( 'Invalid order supplied.', 'milans-invoices-for-woo' ) );
 		}
 
-		if ( ! $force && self::invoice_exists( $order ) ) {
-			return $order->get_meta( self::META_PATH, true );
+		if ( ! $force ) {
+			$existing = self::get_invoice_file( $order );
+			if ( '' !== $existing ) {
+				return $existing;
+			}
+		}
+
+
+		// Remember the original invoice date: set once, never overwritten, so
+		// regenerating an invoice keeps its original issue date. Invoices made
+		// before this field existed reuse their stored generation date.
+		if ( ! $order->get_meta( self::META_DATE, true ) ) {
+			$existing = $order->get_meta( self::META_GENERATED, true );
+			$order->update_meta_data( self::META_DATE, $existing ? $existing : current_time( 'mysql' ) );
 		}
 
 		$output = self::render_pdf_bytes( $order );
@@ -139,7 +232,19 @@ class Milan_Invoices_PDF {
 		}
 
 		$order->update_meta_data( self::META_GENERATED, current_time( 'mysql' ) );
-		$order->update_meta_data( self::META_PATH, $filepath );
+		// An invoice created by 1.0.0 may still have a guessable file name: remove it.
+		$legacy = $order->get_meta( self::META_PATH, true );
+		if ( $legacy && file_exists( $legacy ) ) {
+			$uploads = wp_upload_dir();
+			$base    = realpath( $uploads['basedir'] );
+			$real    = realpath( $legacy );
+			if ( $base && $real && 0 === strpos( $real, trailingslashit( $base ) ) && realpath( $filepath ) !== $real ) {
+				wp_delete_file( $real );
+			}
+		}
+
+		$order->update_meta_data( self::META_FILE, basename( $filepath ) );
+		$order->delete_meta_data( self::META_PATH );
 		$order->update_meta_data( self::META_NUMBER, self::get_invoice_number( $order ) );
 		$order->save();
 
@@ -219,8 +324,13 @@ class Milan_Invoices_PDF {
 				wp_mkdir_p( $font_dir );
 			}
 
+			$uploads = wp_upload_dir();
+
 			$options = new \Dompdf\Options();
-			$options->set( 'isRemoteEnabled', true );
+			// No remote fetching: images from the uploads directory are mapped to
+			// local paths below, which avoids server-side request forgery via
+			// user-editable header/footer HTML.
+			$options->set( 'isRemoteEnabled', false );
 			$options->set( 'isHtml5ParserEnabled', true );
 			$options->set( 'defaultFont', 'DejaVu Sans' );
 			$options->set( 'fontDir', $font_dir );
@@ -230,8 +340,7 @@ class Milan_Invoices_PDF {
 				'chroot',
 				array_filter(
 					array(
-						realpath( ABSPATH ),
-						realpath( self::get_upload_dir() ),
+						realpath( $uploads['basedir'] ),
 						realpath( MILAN_INV_PATH . 'vendor/dompdf/dompdf' ), // dompdf's own bundled resources (default images, css reset, etc).
 					)
 				)
@@ -239,7 +348,7 @@ class Milan_Invoices_PDF {
 
 			$dompdf = new \Dompdf\Dompdf( $options );
 			$dompdf->setPaper( 'A4', 'portrait' );
-			$dompdf->loadHtml( $html, 'UTF-8' );
+			$dompdf->loadHtml( self::localize_upload_urls( $html ), 'UTF-8' );
 			$dompdf->render();
 
 			return $dompdf->output();
@@ -248,6 +357,33 @@ class Milan_Invoices_PDF {
 			error_log( sprintf( "Milan's Invoices for Woo: PDF generation failed for order #%d — %s", $order->get_id(), $e->getMessage() ) );
 			return new WP_Error( 'milan_inv_dompdf_exception', $e->getMessage() );
 		}
+	}
+
+	/**
+	 * Replace URLs that point into the uploads directory with local file
+	 * paths, so Dompdf can load logos and product images without remote
+	 * requests. URLs outside the uploads directory are left untouched (and
+	 * will not load, because remote access is disabled).
+	 *
+	 * @param string $html Rendered invoice HTML.
+	 * @return string
+	 */
+	private static function localize_upload_urls( $html ) {
+
+		$uploads = wp_upload_dir();
+		$basedir = realpath( $uploads['basedir'] );
+		if ( ! $basedir || empty( $uploads['baseurl'] ) ) {
+			return $html;
+		}
+
+		$baseurl = untrailingslashit( $uploads['baseurl'] );
+		$search  = array(
+			set_url_scheme( $baseurl, 'https' ),
+			set_url_scheme( $baseurl, 'http' ),
+			preg_replace( '#^https?:#', '', $baseurl ),
+		);
+
+		return str_replace( $search, 'file://' . untrailingslashit( $basedir ), $html );
 	}
 
 	/**
